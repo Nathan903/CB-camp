@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>营会住宿登记</title>
+  <meta name="color-scheme" content="light dark" />
+  <style>
+    :root{
+      --bg: #0b1020;
+      --card: #111831;
+      --muted: #8fa3c7;
+      --text: #e9eefc;
+      --brand: #6aa6ff;
+      --brand-2:#9ed0ff;
+      --accent: #22c55e;
+      --danger: #ef4444;
+      --warning:#f59e0b;
+      --ring: rgba(106,166,255,.5);
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 16px;
+    }
+    @media (prefers-color-scheme: light){
+      :root{
+        --bg:#f6f8ff;
+        --card:#ffffff;
+        --muted:#56627a;
+        --text:#0f172a;
+        --brand:#2563eb;
+        --brand-2:#60a5fa;
+        --accent:#16a34a;
+        --danger:#dc2626;
+        --warning:#d97706;
+        --ring: rgba(37,99,235,.4);
+        --shadow: 0 12px 28px rgba(16,24,40,.1);
+      }
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family: system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,'Noto Sans',"Helvetica Neue",Arial,"Apple Color Emoji","Segoe UI Emoji";
+      background: radial-gradient(1200px 600px at 80% -10%, rgba(106,166,255,.12), transparent 70%),
+                  radial-gradient(900px 400px at -10% 0%, rgba(34,197,94,.12), transparent 70%),
+                  var(--bg);
+      color:var(--text);
+    }
+    .container{max-width:1100px;margin:40px auto;padding:0 20px}
+    header{
+      display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px
+    }
+    .title{
+      font-weight:800;font-size: clamp(28px, 3.5vw, 40px);
+      letter-spacing:.2px;line-height:1.1
+    }
+    .subtitle{color:var(--muted);font-size:14px;margin-top:6px}
+    .grid{display:grid;grid-template-columns: repeat(12,1fr);gap:18px}
+    .card{
+      grid-column: span 4;
+      background:linear-gradient(180deg, color-mix(in oklab, var(--card) 95%, transparent), var(--card));
+      border:1px solid color-mix(in oklab, var(--card), var(--brand-2) 6%);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;position:relative
+    }
+    @media (max-width: 920px){ .card{grid-column: span 6} }
+    @media (max-width: 640px){ .card{grid-column: span 12} }
+
+    .card .head{padding:18px 18px 8px}
+    .badge{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;background:color-mix(in oklab, var(--brand-2) 20%, transparent);color:var(--brand);font-weight:700;font-size:12px}
+    .room-title{font-size:20px;font-weight:800;margin:10px 0 2px}
+    .desc{color:var(--muted);font-size:13px;margin:0 0 6px}
+    .price{font-size:28px;font-weight:900;letter-spacing:.3px}
+    .price small{font-size:12px;color:var(--muted);font-weight:600}
+
+    .meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 18px;border-top:1px dashed color-mix(in oklab, var(--muted) 30%, transparent)}
+    .kpi{background:color-mix(in oklab, var(--card), var(--brand-2) 6%);padding:10px 12px;border-radius:12px;border:1px solid color-mix(in oklab, var(--brand-2) 14%, transparent);display:flex;align-items:center;justify-content:space-between}
+    .kpi b{font-size:18px}
+    .kpi span{font-size:12px;color:var(--muted);font-weight:600}
+
+    .foot{padding:16px 18px 20px;display:flex;gap:10px;align-items:center}
+    button.btn{
+      appearance:none;border:0;border-radius:12px;padding:12px 14px;font-weight:800;cursor:pointer
+    }
+    .btn-primary{background:linear-gradient(180deg, var(--brand-2), var(--brand)); color:#fff; box-shadow:0 8px 18px rgba(37,99,235,.25)}
+    .btn-primary:disabled{opacity:.55;cursor:not-allowed;filter:grayscale(.2)}
+    .btn-ghost{background:transparent;color:var(--muted);font-weight:700}
+
+    .soldout{
+      position:absolute;right:14px;top:14px;background:color-mix(in oklab, var(--danger) 14%, transparent);
+      color:var(--danger);padding:6px 10px;border-radius:999px;font-weight:900;font-size:12px;border:1px solid color-mix(in oklab, var(--danger) 40%, transparent)
+    }
+
+    /* Modal */
+    dialog{ border:none;border-radius:20px;max-width:720px;width:96vw;color:var(--text);background:var(--card);box-shadow:var(--shadow)}
+    dialog::backdrop{background: rgba(0,0,20,.6)}
+    .modal-head{padding:18px 20px 10px;border-bottom:1px dashed color-mix(in oklab, var(--muted) 30%, transparent)}
+    .modal-body{padding:16px 20px}
+    .modal-grid{display:grid;grid-template-columns: repeat(12,1fr);gap:14px}
+    .col-6{grid-column: span 6}
+    .col-12{grid-column: span 12}
+    @media (max-width: 640px){ .col-6{grid-column: span 12} }
+
+    label{display:block;font-size:12px;color:var(--muted);font-weight:700;margin:8px 0 6px}
+    input, .readonly{
+      width:100%;padding:12px 12px;border-radius:12px;border:1px solid color-mix(in oklab, var(--brand-2) 18%, transparent);
+      background:color-mix(in oklab, var(--card), var(--brand-2) 8%);color:var(--text);font-size:14px
+    }
+    input:focus{outline:3px solid var(--ring)}
+    .readonly{display:flex;align-items:center;justify-content:space-between}
+    .muted{color:var(--muted)}
+
+    .modal-foot{padding:16px 20px 20px;display:flex;gap:10px;justify-content:flex-end;border-top:1px dashed color-mix(in oklab, var(--muted) 30%, transparent)}
+
+    /* Toast */
+    .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:linear-gradient(180deg, color-mix(in oklab, var(--accent) 14%, var(--card)), var(--card));border:1px solid color-mix(in oklab, var(--accent) 40%, transparent);padding:12px 16px;border-radius:12px;box-shadow:var(--shadow);font-weight:700;display:none}
+    .toast.show{display:block}
+
+    /* Tiny admin row (optional) */
+    .admin{margin-top:8px}
+    .admin button{font-size:12px;padding:8px 10px;border-radius:10px}
+
+    /* Helper classes */
+    .flex{display:flex;gap:10px;align-items:center}
+    .space-between{justify-content:space-between}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <div class="title">营会住宿登记</div>
+        <div class="subtitle">请选择房型，在线登记并填写室友信息。页面会 <b>实时</b> 显示剩余房间与床位。</div>
+      </div>
+      <div class="admin">
+        <button class="btn btn-ghost" id="resetBtn" title="仅用于演示：清空并重置库存">重置数据</button>
+      </div>
+    </header>
+
+    <section class="grid" id="roomsGrid"></section>
+  </div>
+
+  <!-- 登记表单 Modal -->
+  <dialog id="bookingModal">
+    <form id="bookingForm" method="dialog">
+      <div class="modal-head">
+        <div class="flex space-between">
+          <div>
+            <div style="font-weight:900;font-size:20px">确认房型与登记信息</div>
+            <div class="muted" id="modalSubtitle"></div>
+          </div>
+          <button type="button" class="btn btn-ghost" id="closeModal">关闭</button>
+        </div>
+      </div>
+
+      <div class="modal-body">
+        <div class="modal-grid">
+          <div class="col-12">
+            <label>已选房型</label>
+            <div class="readonly" id="selectedRoomReadonly">
+              <span id="selectedRoomName">—</span>
+              <b id="selectedRoomPrice">$0 / 人</b>
+            </div>
+          </div>
+
+          <div class="col-6">
+            <label for="name">姓名 *</label>
+            <input id="name" name="name" required placeholder="请输入姓名" />
+          </div>
+          <div class="col-6">
+            <label for="phone">电话 *</label>
+            <input id="phone" name="phone" required placeholder="手机或座机" pattern="[\d\-\+\s]{6,}" />
+          </div>
+          <div class="col-12">
+            <label for="email">邮箱 *</label>
+            <input id="email" name="email" type="email" required placeholder="example@domain.com" />
+          </div>
+
+          <div class="col-12">
+            <label>室友信息（根据房型自动生成） *</label>
+            <div id="roommatesWrapper"></div>
+            <div class="muted" style="margin-top:6px" id="roommatesHint"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" id="cancelBtn">取消</button>
+        <button type="submit" class="btn btn-primary" id="submitBtn">提交登记</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast">提交成功！我们已为您保留一个床位。</div>
+
+  <script>
+    // ---------------------------
+    // 数据 & 存储
+    // ---------------------------
+    const ROOM_TYPES = [
+      {
+        id: 'double-2',
+        name: '双人房 · Double Queen (2人一间)',
+        capacity: 2,
+        totalRooms: 15,
+        price: 286,
+        bedInfo: '2 张 Queen Size 床',
+        note: '使用 2 张 Queen Size 床'
+      },
+      {
+        id: 'king-3',
+        name: '三人房 · King Suite (3人一间)',
+        capacity: 3,
+        totalRooms: 15,
+        price: 190,
+        bedInfo: '1 张 King Size 床 + 1 张沙发床',
+        note: '使用 1 张 King Size 床和 1 张沙发床'
+      },
+      {
+        id: 'double-4',
+        name: '四人房 · Double Queen (4人一间)',
+        capacity: 4,
+        totalRooms: 15,
+        price: 143,
+        bedInfo: '2 张 Queen Size 床',
+        note: '使用 2 张 Queen Size 床'
+      }
+    ];
+
+    const STORAGE_KEY = 'camp_lodging_inventory_v1';
+    const REG_KEY = 'camp_lodging_regs_v1';
+
+    function formatMoney(n){
+      return new Intl.NumberFormat('en-US', {style:'currency', currency:'USD', maximumFractionDigits:0}).format(n)
+    }
+
+    function initialInventory(){
+      const inv = {};
+      ROOM_TYPES.forEach(rt => {
+        inv[rt.id] = {
+          remainingBeds: rt.totalRooms * rt.capacity, // 初始：剩余床位 = 总房间数 × 每间可住人数
+          // 备注：剩余房间用于展示时动态计算（见 computeRemainingRooms）
+        }
+      })
+      return inv;
+    }
+
+    function loadInventory(){
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : initialInventory();
+    }
+    function saveInventory(inv){ localStorage.setItem(STORAGE_KEY, JSON.stringify(inv)) }
+
+    function loadRegs(){
+      const raw = localStorage.getItem(REG_KEY);
+      return raw ? JSON.parse(raw) : [];
+    }
+    function saveRegs(list){ localStorage.setItem(REG_KEY, JSON.stringify(list)) }
+
+    function resetAll(){
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(REG_KEY);
+      inventory = initialInventory();
+      renderRooms();
+      showToast('已重置到初始库存。');
+    }
+
+    let inventory = loadInventory();
+
+    function computeRemainingRooms(rt){
+      // 展示“剩余房间数”：按“仍有空位的房间上限”估算 => ceil(剩余床位 / 每间可住人数)
+      const beds = inventory[rt.id].remainingBeds;
+      return Math.ceil(Math.max(0, beds) / rt.capacity);
+    }
+
+    function isSoldOut(rt){ return inventory[rt.id].remainingBeds <= 0 }
+
+    // ---------------------------
+    // UI 渲染：房型卡片
+    // ---------------------------
+    const grid = document.getElementById('roomsGrid');
+
+    function roomCard(rt){
+      const roomsLeft = computeRemainingRooms(rt);
+      const bedsLeft = Math.max(0, inventory[rt.id].remainingBeds);
+      const sold = isSoldOut(rt);
+      return `
+        <article class="card" data-room-id="${rt.id}">
+          ${sold ? '<div class="soldout">已订满</div>' : ''}
+          <div class="head">
+            <span class="badge">每间可住 ${rt.capacity} 人</span>
+            <div class="room-title">${rt.name}</div>
+            <p class="desc">${rt.note}（${rt.bedInfo}）</p>
+            <div class="price">${formatMoney(rt.price)} <small>/ 人</small></div>
+          </div>
+          <div class="meta">
+            <div class="kpi"><span>剩余房间</span> <b>${roomsLeft} 间</b></div>
+            <div class="kpi"><span>剩余床位</span> <b>${bedsLeft} 个</b></div>
+          </div>
+          <div class="foot">
+            <button class="btn btn-primary" ${sold ? 'disabled' : ''} data-action="select" data-room="${rt.id}">选择此房型</button>
+            <button class="btn btn-ghost" data-action="details" data-room="${rt.id}">详情</button>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderRooms(){
+      grid.innerHTML = ROOM_TYPES.map(roomCard).join('');
+    }
+
+    // ---------------------------
+    // 交互：打开表单、生成室友输入框、提交
+    // ---------------------------
+    const bookingModal = document.getElementById('bookingModal');
+    const bookingForm = document.getElementById('bookingForm');
+    const closeModalBtn = document.getElementById('closeModal');
+    const cancelBtn = document.getElementById('cancelBtn');
+    const modalSubtitle = document.getElementById('modalSubtitle');
+    const selectedRoomName = document.getElementById('selectedRoomName');
+    const selectedRoomPrice = document.getElementById('selectedRoomPrice');
+    const roommatesWrapper = document.getElementById('roommatesWrapper');
+    const roommatesHint = document.getElementById('roommatesHint');
+    const submitBtn = document.getElementById('submitBtn');
+
+    let currentRoom = null; // 选中的房型对象
+
+    function openModalForRoom(roomId){
+      const rt = ROOM_TYPES.find(r => r.id === roomId);
+      if(!rt) return;
+      if(isSoldOut(rt)){
+        showToast('抱歉，该房型已售罄。');
+        return;
+      }
+      currentRoom = rt;
+      selectedRoomName.textContent = rt.name;
+      selectedRoomPrice.textContent = `${formatMoney(rt.price)} / 人`;
+      modalSubtitle.textContent = `每间可住 ${rt.capacity} 人 · ${rt.bedInfo} · 当前剩余床位：${Math.max(0, inventory[rt.id].remainingBeds)} 个`;
+
+      // 生成室友输入框：数量 = capacity - 1
+      renderRoommateInputs(rt.capacity - 1);
+
+      // 清空之前的个人信息
+      bookingForm.name.value = '';
+      bookingForm.phone.value = '';
+      bookingForm.email.value = '';
+
+      bookingModal.showModal();
+    }
+
+    function renderRoommateInputs(n){
+      roommatesWrapper.innerHTML = '';
+      const frag = document.createDocumentFragment();
+      for(let i=1;i<=n;i++){
+        const label = document.createElement('label');
+        label.textContent = `室友 #${i} 姓名 *`;
+        label.setAttribute('for', `mate_${i}`);
+
+        const input = document.createElement('input');
+        input.id = `mate_${i}`;
+        input.name = `mate_${i}`;
+        input.placeholder = `请输入室友 #${i} 的姓名`;
+        input.required = true;
+
+        frag.appendChild(label);
+        frag.appendChild(input);
+      }
+      roommatesWrapper.appendChild(frag);
+      roommatesHint.textContent = `温馨提示：${currentRoom.capacity} 人一间，您作为登记人 + ${n} 位室友。`;
+    }
+
+    function validateForm(){
+      if(!currentRoom) return false;
+      // HTML required + pattern 会先校验；这里做额外检查
+      const data = new FormData(bookingForm);
+      const name = (data.get('name')||'').trim();
+      const phone = (data.get('phone')||'').trim();
+      const email = (data.get('email')||'').trim();
+      if(!name || !phone || !email){
+        showToast('请完整填写登记人信息。');
+        return false;
+      }
+      // 室友
+      for(let i=1;i<=currentRoom.capacity-1;i++){
+        const mate = (data.get(`mate_${i}`)||'').trim();
+        if(!mate){
+          showToast(`请填写室友 #${i} 的姓名。`);
+          return false;
+        }
+      }
+      // 再次检查库存
+      if(isSoldOut(currentRoom)){
+        showToast('抱歉，您选择的房型刚刚被订满。');
+        return false;
+      }
+      return true;
+    }
+
+    function handleSubmit(e){
+      e.preventDefault();
+      if(!validateForm()) return;
+      submitBtn.disabled = true;
+
+      // 记录登记信息（模拟后端）
+      const data = new FormData(bookingForm);
+      const entry = {
+        ts: new Date().toISOString(),
+        roomId: currentRoom.id,
+        name: data.get('name').trim(),
+        phone: data.get('phone').trim(),
+        email: data.get('email').trim(),
+        roommates: Array.from({length: currentRoom.capacity-1}, (_,i)=> (data.get(`mate_${i+1}`)||'').trim())
+      };
+      const regs = loadRegs();
+      regs.push(entry);
+      saveRegs(regs);
+
+      // 库存：每成功登记 1 人 => 对应房型剩余床位 -1
+      const inv = loadInventory();
+      inv[currentRoom.id].remainingBeds = Math.max(0, inv[currentRoom.id].remainingBeds - 1);
+      saveInventory(inv);
+      inventory = inv; // 更新内存态
+
+      // UI 更新
+      renderRooms();
+
+      // 反馈
+      showToast('提交成功！我们已为您保留一个床位。');
+      bookingModal.close();
+      submitBtn.disabled = false;
+    }
+
+    function showToast(text){
+      const el = document.getElementById('toast');
+      el.textContent = text;
+      el.classList.add('show');
+      setTimeout(()=> el.classList.remove('show'), 2500);
+    }
+
+    // 事件绑定
+    grid.addEventListener('click', (e)=>{
+      const btn = e.target.closest('button');
+      if(!btn) return;
+      const action = btn.getAttribute('data-action');
+      const roomId = btn.getAttribute('data-room');
+      if(action === 'select'){
+        openModalForRoom(roomId);
+      } else if(action === 'details'){
+        const rt = ROOM_TYPES.find(r => r.id === roomId);
+        if(rt){
+          const r = computeRemainingRooms(rt);
+          const b = Math.max(0, inventory[rt.id].remainingBeds);
+          showToast(`${rt.name} · 剩余房间 ${r} 间 · 剩余床位 ${b} 个`);
+        }
+      }
+    })
+
+    bookingForm.addEventListener('submit', handleSubmit);
+    document.getElementById('closeModal').addEventListener('click', ()=> bookingModal.close());
+    document.getElementById('cancelBtn').addEventListener('click', ()=> bookingModal.close());
+
+    // 重置按钮（演示/测试用）
+    document.getElementById('resetBtn').addEventListener('click', resetAll);
+
+    // 首次渲染
+    renderRooms();
+  </script>
+</body>
+</html>
